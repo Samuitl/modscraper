@@ -59,13 +59,10 @@ services:
     #   PROXY_URLS=http://host.docker.internal:8080
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    # To reach your proxy rotator container by name instead, put both on one network:
-    #   docker network create proxynet
-    #   docker network connect proxynet <rotator-container>
-    # then uncomment the two "networks" blocks below and set PROXY_URLS=http://<rotator-container>:<port>
-    # networks:
-    #   - default
-    #   - proxynet
+    # reaches the proxy rotator by name: PROXY_URLS=http://proxy-rotator:8080
+    networks:
+      - default
+      - proxynet
     depends_on:
       db:
         condition: service_healthy
@@ -76,6 +73,6 @@ volumes:
   pgdata:
   data:
 
-# networks:
-#   proxynet:
-#     external: true
+networks:
+  proxynet:
+    external: true
