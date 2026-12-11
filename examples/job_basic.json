@@ -1,0 +1,6 @@
+{
+  "urls": ["https://example.com"],
+  "fetcher": "http",
+  "extract": ["meta", "links", "images"],
+  "output": ["json:basic-{job_id}.json"]
+}

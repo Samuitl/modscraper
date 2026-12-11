@@ -1,0 +1,20 @@
+{
+  "urls": ["https://shop.example.com/kategorie/stuehle"],
+  "fetcher": "browser",
+  "crawl": {"max_depth": 1, "max_pages": 40, "include": ["re:/kategorie/stuehle\\?page=\\d+"]},
+  "extract": [
+    {
+      "name": "css",
+      "options": {
+        "item_selector": ".product-card",
+        "fields": {
+          "title": ".product-title",
+          "price": ".price",
+          "link": {"selector": "a", "attr": "href"},
+          "image": {"selector": "img", "attr": "src"}
+        }
+      }
+    }
+  ],
+  "output": ["jsonl:produkte.jsonl"]
+}

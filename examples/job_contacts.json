@@ -1,0 +1,19 @@
+{
+  "urls": ["https://www.beispiel-firma.at"],
+  "fetcher": "auto",
+  "crawl": {
+    "max_depth": 1,
+    "max_pages": 10,
+    "include": ["re:(?i)(impressum|kontakt|contact|about|ueber-uns|team)"]
+  },
+  "extract": [
+    {"name": "emails", "options": {"same_domain_only": true}},
+    "phones",
+    "names"
+  ],
+  "output": [
+    "csv:kontakte-{job_id}.csv",
+    {"type": "postgres", "options": {"table": "contacts"}}
+  ],
+  "tags": {"campaign": "test"}
+}

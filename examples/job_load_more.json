@@ -1,0 +1,11 @@
+{
+  "urls": ["https://www.beispiel.at/bildergalerien"],
+  "fetcher": "browser",
+  "crawl": {"max_depth": 0, "page_timeout_s": 300, "max_requests_per_minute": 20},
+  "actions": [
+    {"type": "click", "selector": "button.btn-show-more", "repeat": 20, "wait_ms": 1500},
+    {"type": "scroll", "repeat": 3, "wait_ms": 800}
+  ],
+  "extract": [{"name": "images", "options": {"min_size": 150}}],
+  "output": ["csv:bilder-{job_id}.csv"]
+}

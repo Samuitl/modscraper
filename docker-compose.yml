@@ -1,0 +1,77 @@
+# docker compose up -d --build
+# more workers:  docker compose up -d --scale worker=4
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: scraper
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scraper}
+      POSTGRES_DB: scraper
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scraper -d scraper"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    image: modscraper:latest
+    restart: unless-stopped
+    command: ["modscraper", "api", "--host", "0.0.0.0", "--port", "8000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://scraper:${POSTGRES_PASSWORD:-scraper}@db:5432/scraper
+    ports:
+      # only reachable from this machine by default; set API_BIND=0.0.0.0 (and API_KEY!) to expose it
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-8000}:8000"
+    volumes:
+      - data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    image: modscraper:latest
+    restart: unless-stopped
+    command: ["modscraper", "worker"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://scraper:${POSTGRES_PASSWORD:-scraper}@db:5432/scraper
+    volumes:
+      - data:/data
+    shm_size: 1gb          # Chromium needs more than Docker's default 64 MB
+    stop_grace_period: 30s # running job is handed back to the queue on stop
+    deploy:
+      replicas: ${WORKERS:-2}
+    # lets the worker reach ports published on the server itself:
+    #   PROXY_URLS=http://host.docker.internal:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # To reach your proxy rotator container by name instead, put both on one network:
+    #   docker network create proxynet
+    #   docker network connect proxynet <rotator-container>
+    # then uncomment the two "networks" blocks below and set PROXY_URLS=http://<rotator-container>:<port>
+    # networks:
+    #   - default
+    #   - proxynet
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+volumes:
+  pgdata:
+  data:
+
+# networks:
+#   proxynet:
+#     external: true
