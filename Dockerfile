@@ -15,6 +15,10 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY src ./src
 RUN pip install ".[server]"
+# Fail the build (not the first job) if a compiled dependency uses CPU instructions
+# this machine lacks (exit code 132 = illegal instruction, e.g. NumPy >= 2.4 on pre-2009 CPUs)
+RUN python -c "import crawlee.crawlers, modscraper.fetchers, modscraper.api, modscraper.worker" \
+ || (echo "A Python dependency does not run on this CPU (see error above)" >&2; exit 1)
 
 ARG INSTALL_BROWSERS=1
 # libatomic1: Playwright's bundled Node needs it before "install --with-deps" can even run

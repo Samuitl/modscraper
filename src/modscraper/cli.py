@@ -88,8 +88,10 @@ def cmd_run(args: argparse.Namespace, settings: Settings) -> int:
 def cmd_api(args: argparse.Namespace, settings: Settings) -> int:
     import uvicorn
 
+    # keep idle connections open longer than typical client poll intervals (default is 5 s:
+    # a client polling every 5 s would hit the server closing the connection)
     uvicorn.run("modscraper.api:app", host=args.host, port=args.port, log_level=settings.log_level.lower(),
-                proxy_headers=True)
+                proxy_headers=True, timeout_keep_alive=75)
     return 0
 
 

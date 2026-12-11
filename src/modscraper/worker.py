@@ -56,6 +56,10 @@ class Worker:
 
     async def _handle(self, job: dict[str, Any]) -> None:
         job_id = str(job["id"])
+        if job.get("cancel_requested"):
+            # cancelled while its previous worker was stuck or restarting
+            await self.store.finish(job_id, "cancelled", None, "cancelled via API")
+            return
         if job["attempts"] > self.settings.max_attempts:
             await self.store.finish(job_id, "failed", None, f"gave up after {self.settings.max_attempts} attempts")
             return

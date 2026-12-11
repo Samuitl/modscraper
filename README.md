@@ -18,7 +18,8 @@ Worker:  Crawler/Fetcher (Crawlee) ──► Extractor-Plugins ──► Exporte
 - **Kern:** [Crawlee für Python](https://crawlee.dev/python) übernimmt Laden, Link-Verfolgung,
   Wiederholungen, robots.txt, Rate-Limits und Proxys.
 - **Fetcher:** `http` (schnell, ohne JavaScript), `browser` (Chromium über Playwright),
-  `auto` (Crawlee entscheidet pro Seite, ob HTTP reicht).
+  `auto` (erst HTTP; nur Seiten, die offensichtlich JavaScript brauchen, werden mit Chromium
+  nachgeladen. Ohne Browser im Image wird die HTTP-Version verwendet).
 - **Extractors:** `emails`, `phones`, `names`, `images`, `links`, `meta`, `css` – oder `all`.
 - **Exporter:** `json`, `jsonl`, `csv`, `sqlite`, `postgres`, `webhook`, `stdout`.
 - **API:** Jobs einreichen, Status abfragen, Ergebnisse seitenweise abholen.
@@ -75,7 +76,7 @@ pytest
 ```jsonc
 {
   "urls": ["https://…"],                 // Pflicht, 1–10.000 Start-URLs
-  "fetcher": "auto",                      // http | browser | auto
+  "fetcher": "auto",                      // http | browser | auto (HTTP, Browser nur wo nötig)
   "crawl": {
     "max_depth": 1,                       // 0 = nur Start-URLs
     "max_pages": 50,                      // harte Obergrenze pro Job
@@ -309,3 +310,11 @@ src/modscraper/
 examples/          Job-Dateien und lead_finder.py
 tests/             pytest
 ```
+
+## Ältere Prozessoren
+
+Das Image enthält bewusst kein NumPy/scikit-learn: NumPy ab 2.4 setzt eine CPU mit SSE4.2
+(x86-64-v2, etwa ab 2009) voraus und stürzt sonst mit Exit-Code 132 („Illegal instruction“) ab.
+Der Build prüft am Ende, ob alle Module auf dem Rechner laden. Schlägt dieser Schritt fehl, nutzt
+ein Paket Befehle, die die CPU nicht kennt. Eigene Plugins mit NumPy, pandas oder spaCy brauchen
+auf solchen Rechnern `numpy<2.4`.

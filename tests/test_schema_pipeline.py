@@ -200,3 +200,15 @@ def test_render_export():
     assert "ä@a.at" in lines[1] and "2026-12-11T17:00:00+00:00" in lines[1]
     assert len(json.loads(render_export(rows, "json"))) == 2
     assert len(render_export(rows, "jsonl").splitlines()) == 2
+
+
+def test_needs_browser():
+    from modscraper.fetchers import needs_browser
+
+    spa = '<html><body><div id="root"></div><script src="/app.js"></script></body></html>'
+    assert needs_browser(Page("https://x.at", spa))
+    assert needs_browser(Page("https://x.at", '<body><script>render()</script><p>Laden…</p></body>'))
+    assert needs_browser(Page("https://x.at", "<noscript>Bitte JavaScript aktivieren</noscript><p>" + "a " * 100 + "</p>"))
+    wordpress = "<body><script>ga()</script><article>" + "Text über die Schule. " * 100 + "</article></body>"
+    assert not needs_browser(Page("https://x.at", wordpress))
+    assert not needs_browser(Page("https://x.at", "<p>Kurz, aber ohne Script.</p>"))
