@@ -10,6 +10,10 @@ services:
       POSTGRES_DB: scraper
     volumes:
       - pgdata:/var/lib/postgresql/data
+    # Direct database access from your laptop (DBeaver, psql, Excel/Power Query):
+    # uncomment and set a strong POSTGRES_PASSWORD first.
+    # ports:
+    #   - "${DB_BIND:-127.0.0.1}:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U scraper -d scraper"]
       interval: 5s

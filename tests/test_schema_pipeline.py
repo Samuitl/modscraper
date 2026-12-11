@@ -182,3 +182,21 @@ def test_actions_validation():
         JobSpec.model_validate({**base, "fetcher": "http", "actions": act})
     with pytest.raises(ValidationError):  # click without selector
         JobSpec.model_validate({**base, "fetcher": "browser", "actions": [{"type": "click"}]})
+
+
+def test_render_export():
+    import datetime as dt
+
+    from modscraper.export import render_export
+
+    ts = dt.datetime(2026, 12, 11, 17, 0, tzinfo=dt.timezone.utc)
+    rows = [
+        {"id": 1, "kind": "emails", "url": "https://a.at/", "scraped_at": ts, "data": {"email": "ä@a.at"}},
+        {"id": 2, "kind": "names", "url": "https://a.at/i", "scraped_at": ts, "data": {"name": "Max Muster", "role": None}},
+    ]
+    out = render_export(rows, "csv").decode("utf-8-sig")
+    lines = out.splitlines()
+    assert lines[0] == "kind,url,scraped_at,email,name,role"
+    assert "ä@a.at" in lines[1] and "2026-12-11T17:00:00+00:00" in lines[1]
+    assert len(json.loads(render_export(rows, "json"))) == 2
+    assert len(render_export(rows, "jsonl").splitlines()) == 2

@@ -163,6 +163,31 @@ Ein abgestürzter Worker hört auf, Heartbeats zu senden. Nach `JOB_STALE_SECOND
 anderer Worker den Job, höchstens `JOB_MAX_ATTEMPTS`-mal. Bei `docker compose stop` gibt ein
 Worker seinen laufenden Job an die Queue zurück.
 
+## Daten auf einen anderen Rechner holen
+
+**Download über die API** (am einfachsten):
+
+```bash
+curl -H "X-API-Key: $API_KEY" -o kontakte.csv \
+  "http://192.168.1.50:8000/jobs/<job-id>/export?format=csv"
+# nur eine Art:            ...&kind=emails
+# andere Formate:          format=jsonl | json
+```
+
+Im Browser geht das auch über `/docs` → „Authorize“ → `GET /jobs/{job_id}/export` → „Download file“.
+
+**Direkt in die Datenbank:** In `docker-compose.yml` beim Dienst `db` die `ports`-Zeilen
+einkommentieren, ein starkes `POSTGRES_PASSWORD` setzen und `DB_BIND` auf die Server-IP stellen.
+Dann z. B. mit DBeaver auf `<server-ip>:5432`, Datenbank `scraper`, Benutzer `scraper` verbinden.
+Die Ergebnisse stehen in `scraper_results` (bzw. in der Tabelle, die du bei `postgres:` angegeben hast).
+
+**Dateien aus `output`** (z. B. `csv:…`) liegen auf dem Server im Docker-Volume:
+
+```bash
+docker compose cp worker:/data/kontakte-<id>.csv .     # auf dem Server
+scp server:~/modscraper/kontakte-<id>.csv .            # dann vom Laptop
+```
+
 ## Klicken, scrollen, warten (Aktionen)
 
 Mit `"fetcher": "browser"` kann ein Job vor dem Auslesen jeder Seite Schritte ausführen,

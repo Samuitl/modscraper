@@ -4,6 +4,7 @@
     GET    /jobs                 list jobs (?status=queued|running|done|partial|failed|cancelled)
     GET    /jobs/{id}            status, stats, error
     GET    /jobs/{id}/results    results, paged (?kind=emails&after_id=0&limit=500)
+    GET    /jobs/{id}/export     all results as a file (?format=csv|jsonl|json&kind=emails)
     POST   /jobs/{id}/cancel     cancel a queued or running job
     DELETE /jobs/{id}            delete a finished job and its results
     GET    /plugins              available extractors/exporters with their options
@@ -19,7 +20,7 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Security, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, Security, status
 from fastapi.security import APIKeyHeader
 from pydantic import Field
 
@@ -29,6 +30,7 @@ from .exporters.base import RunContext
 from .registry import exporters, extractors, load_plugins
 from .runner import preflight
 from .schema import JobSpec
+from .export import render_export
 from .store import JobStore
 
 log = logging.getLogger("modscraper.api")
@@ -137,6 +139,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "results": rows,
             "next_after_id": rows[-1]["id"] if len(rows) == limit else None,
         }
+
+    @app.get("/jobs/{job_id}/export", dependencies=[Depends(auth)])
+    async def export_job(
+        job_id: str,
+        format: Literal["csv", "jsonl", "json"] = "csv",
+        kind: str | None = Query(None, description="only this extractor, e.g. emails"),
+        s: JobStore = Depends(store),
+    ) -> Response:
+        """Download all results of a job as one file."""
+        jid = _uuid(job_id)
+        if not await s.get(jid):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "job not found")
+        rows: list[dict[str, Any]] = []
+        after = 0
+        while True:
+            page = await s.results(jid, kind, after, 5000)
+            rows.extend(page)
+            if len(page) < 5000:
+                break
+            after = page[-1]["id"]
+        body = render_export(rows, format)
+        name = f"job-{jid[:8]}{'-' + kind if kind else ''}.{format}"
+        media = {"csv": "text/csv; charset=utf-8", "jsonl": "application/x-ndjson", "json": "application/json"}[format]
+        return Response(body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.post("/jobs/{job_id}/cancel", dependencies=[Depends(auth)])
     async def cancel_job(job_id: str, s: JobStore = Depends(store)) -> dict[str, Any]:
