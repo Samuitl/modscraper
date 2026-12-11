@@ -9,7 +9,7 @@ description = "Modularer Web-Scraper: Crawlee-Kern, Extractor- und Exporter-Plug
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "crawlee[beautifulsoup,playwright]>=1.0,<2",
+    "crawlee[beautifulsoup,playwright,adaptive-crawler]>=1.0,<2",
     "beautifulsoup4>=4.12",
     "lxml>=5",
     "pydantic>=2.6",
