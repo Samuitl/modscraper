@@ -1,0 +1,14 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+data
+storage
+.env
+tests
+examples
+*.sqlite
+*.csv
+*.jsonl
