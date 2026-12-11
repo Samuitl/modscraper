@@ -17,8 +17,13 @@ COPY src ./src
 RUN pip install ".[server]"
 
 ARG INSTALL_BROWSERS=1
+# libatomic1: Playwright's bundled Node needs it before "install --with-deps" can even run
 RUN mkdir -p /ms-playwright \
- && if [ "$INSTALL_BROWSERS" = "1" ]; then playwright install --with-deps chromium; fi \
+ && if [ "$INSTALL_BROWSERS" = "1" ]; then \
+      apt-get update \
+      && apt-get install -y --no-install-recommends libatomic1 \
+      && playwright install --with-deps chromium; \
+    fi \
  && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home --uid 10001 scraper \
